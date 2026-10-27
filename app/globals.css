@@ -1,0 +1,157 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  background: #f7f7f8;
+  color: #1a1a1a;
+}
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 20px 80px;
+}
+
+h1 {
+  font-size: 1.4rem;
+  margin-bottom: 4px;
+}
+
+.subtitle {
+  color: #666;
+  margin-top: 0;
+  margin-bottom: 20px;
+  font-size: 0.95rem;
+}
+
+video {
+  width: 100%;
+  border-radius: 8px;
+  background: #000;
+}
+
+.video-controls-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid #ccc;
+  background: #fff;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+button:hover {
+  background: #f0f0f0;
+}
+
+button.primary {
+  background: #1a1a1a;
+  color: #fff;
+  border-color: #1a1a1a;
+}
+
+button.primary:hover {
+  background: #333;
+}
+
+button.danger {
+  color: #b00020;
+  border-color: #e0a0ab;
+}
+
+button.danger:hover {
+  background: #fdecee;
+}
+
+form.note-form {
+  display: flex;
+  gap: 8px;
+  margin: 24px 0;
+  align-items: flex-start;
+}
+
+.ts-input {
+  width: 90px;
+}
+
+.text-input {
+  flex: 1;
+}
+
+input {
+  padding: 8px 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  width: 100%;
+}
+
+.error {
+  color: #b00020;
+  font-size: 0.85rem;
+  margin: -12px 0 16px;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin-top: 36px;
+  margin-bottom: 12px;
+}
+
+ul.note-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+li.note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fff;
+  border: 1px solid #e3e3e3;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.note-time {
+  font-weight: 600;
+  color: #333;
+  font-family: ui-monospace, monospace;
+  min-width: 48px;
+}
+
+.note-text {
+  flex: 1;
+  word-break: break-word;
+}
+
+.note-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.empty {
+  color: #888;
+  font-style: italic;
+  padding: 12px 0;
+}
+
+form.edit-row {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  align-items: center;
+}
