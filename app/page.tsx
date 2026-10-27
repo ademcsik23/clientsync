@@ -11,8 +11,11 @@ type Note = {
   updatedAt: string;
 };
 
+// The old googleapis sample bucket now returns 403 (confirmed via curl -I),
+// which is why the video stayed black. MDN's CC0 sample clip serves with the
+// right content-type, Accept-Ranges, and CORS headers, so it actually plays.
 const VIDEO_URL =
-  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
+  "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
 
 /** "42" or "0:42" or "1:05" -> seconds. Returns null if unparseable. */
 function parseTimestamp(input: string): number | null {
