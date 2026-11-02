@@ -6,7 +6,12 @@ type Params = { params: Promise<{ id: string }> };
 // PUT /api/notes/:id - edit a note's text and/or timestamp
 export async function PUT(req: NextRequest, { params }: Params) {
   const { id } = await params;
-  const body = await req.json();
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Request body must be valid JSON" }, { status: 400 });
+  }
   const { timestampSeconds, text } = body ?? {};
 
   if (timestampSeconds !== undefined && (typeof timestampSeconds !== "number" || timestampSeconds < 0)) {

@@ -9,7 +9,12 @@ export async function GET() {
 
 // POST /api/notes - create a note at a given timestamp
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Request body must be valid JSON" }, { status: 400 });
+  }
   const { timestampSeconds, text } = body ?? {};
 
   if (typeof timestampSeconds !== "number" || timestampSeconds < 0) {
