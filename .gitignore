@@ -4,3 +4,7 @@ next-env.d.ts
 npm-debug.log*
 .env*.local
 .env
+
+# build cache and local dev data
+tsconfig.tsbuildinfo
+data/notes.json
