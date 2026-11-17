@@ -1,27 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { deleteNote, updateNote } from "@/lib/notes";
+import { badRequest, isNonEmptyText, isValidTimestamp, readJsonBody } from "@/lib/validateNote";
 
 type Params = { params: Promise<{ id: string }> };
 
 // PUT /api/notes/:id - edit a note's text and/or timestamp
 export async function PUT(req: NextRequest, { params }: Params) {
   const { id } = await params;
-  let body;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Request body must be valid JSON" }, { status: 400 });
-  }
-  const { timestampSeconds, text } = body ?? {};
+  const parsed = await readJsonBody(req);
+  if (parsed.error) return parsed.error;
+  const { timestampSeconds, text } = parsed.body;
 
-  if (timestampSeconds !== undefined && (typeof timestampSeconds !== "number" || timestampSeconds < 0)) {
-    return NextResponse.json(
-      { error: "timestampSeconds must be a non-negative number" },
-      { status: 400 }
-    );
+  // On edit, each field is optional, but if it's sent it has to follow the same rules as create
+  if (timestampSeconds !== undefined && !isValidTimestamp(timestampSeconds)) {
+    return badRequest("timestampSeconds must be a non-negative number");
   }
-  if (text !== undefined && (typeof text !== "string" || text.trim().length === 0)) {
-    return NextResponse.json({ error: "text must be a non-empty string" }, { status: 400 });
+  if (text !== undefined && !isNonEmptyText(text)) {
+    return badRequest("text must be a non-empty string");
   }
 
   const updated = await updateNote(id, {

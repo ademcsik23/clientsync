@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createNote, getNotes } from "@/lib/notes";
+import { badRequest, isNonEmptyText, isValidTimestamp, readJsonBody } from "@/lib/validateNote";
 
 // GET /api/notes - all notes for the demo video, sorted by timestamp
 export async function GET() {
@@ -9,22 +10,15 @@ export async function GET() {
 
 // POST /api/notes - create a note at a given timestamp
 export async function POST(req: NextRequest) {
-  let body;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Request body must be valid JSON" }, { status: 400 });
-  }
-  const { timestampSeconds, text } = body ?? {};
+  const parsed = await readJsonBody(req);
+  if (parsed.error) return parsed.error;
+  const { timestampSeconds, text } = parsed.body;
 
-  if (typeof timestampSeconds !== "number" || timestampSeconds < 0) {
-    return NextResponse.json(
-      { error: "timestampSeconds must be a non-negative number" },
-      { status: 400 }
-    );
+  if (!isValidTimestamp(timestampSeconds)) {
+    return badRequest("timestampSeconds must be a non-negative number");
   }
-  if (typeof text !== "string" || text.trim().length === 0) {
-    return NextResponse.json({ error: "text is required" }, { status: 400 });
+  if (!isNonEmptyText(text)) {
+    return badRequest("text is required");
   }
 
   const note = await createNote({ timestampSeconds, text: text.trim() });
