@@ -93,6 +93,18 @@ describe.skipIf(!url || !key || !password)("Story 6 access rules (real database)
     expect(error).toBeNull();
   });
 
+  it("Story 3 AC1: the trainer can mark it reviewed, and the client then sees that", async () => {
+    const { data } = await trainer.db
+      .from("videos")
+      .update({ status: "reviewed", reviewed_at: new Date().toISOString() })
+      .eq("id", videoId)
+      .select();
+    expect(data).toHaveLength(1);
+
+    const seenByClient = await client1.db.from("videos").select("status").eq("id", videoId).single();
+    expect(seenByClient.data?.status).toBe("reviewed");
+  });
+
   it("negative: another client can't mark it reviewed", async () => {
     const { data } = await client2.db
       .from("videos")
