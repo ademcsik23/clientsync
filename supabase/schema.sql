@@ -96,3 +96,10 @@ create policy "client or their trainer can view file" on storage.objects for sel
                  where p.id::text = (storage.foldername(name))[1] and p.trainer_id = auth.uid())
     )
   );
+
+-- A client can delete their own video (also lets the access tests clean up after themselves)
+create policy "client deletes own video" on videos for delete
+  using (client_id = auth.uid());
+
+create policy "client deletes own file" on storage.objects for delete
+  using (bucket_id = 'videos' and (storage.foldername(name))[1] = auth.uid()::text);
