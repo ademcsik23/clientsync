@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 type Note = {
   id: string;
   videoId: string;
-  timestampSeconds: number;
+  timestampSeconds: number | null;
+  general: boolean;
   text: string;
   createdAt: string;
   updatedAt: string;
@@ -37,7 +38,8 @@ function parseTimestamp(input: string): number | null {
   return seconds;
 }
 
-function formatTimestamp(totalSeconds: number): string {
+function formatTimestamp(totalSeconds: number | null): string {
+  if (totalSeconds === null) return "General";
   const whole = Math.floor(totalSeconds);
   const min = Math.floor(whole / 60);
   const sec = whole % 60;
@@ -52,6 +54,11 @@ export default function Home() {
   // New-note form state
   const [newTimestamp, setNewTimestamp] = useState("");
   const [newText, setNewText] = useState("");
+  const [newGeneral, setNewGeneral] = useState(false);
+
+  // Furthest point the trainer has actually played to (Story 1 AC3)
+  const [watchedUntil, setWatchedUntil] = useState(0);
+  const lastTimeRef = useRef(0);
 
   // Which note is being edited, and its draft values
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -82,20 +89,27 @@ export default function Home() {
     e.preventDefault();
     setError(null);
 
-    const timestampSeconds = parseTimestamp(newTimestamp);
-    if (timestampSeconds === null) {
-      setError("Enter a timestamp like 0:42 or 42 (seconds).");
-      return;
-    }
     if (!newText.trim()) {
       setError("Note text can't be empty.");
       return;
     }
 
+    let body;
+    if (newGeneral) {
+      body = { general: true, text: newText.trim() };
+    } else {
+      const timestampSeconds = parseTimestamp(newTimestamp);
+      if (timestampSeconds === null) {
+        setError("Enter a timestamp like 0:42, or check \"General note\".");
+        return;
+      }
+      body = { timestampSeconds, watchedUntilSeconds: watchedUntil, text: newText.trim() };
+    }
+
     const res = await fetch("/api/notes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ timestampSeconds, text: newText.trim() }),
+      body: JSON.stringify(body),
     });
 
     if (!res.ok) {
@@ -106,12 +120,13 @@ export default function Home() {
 
     setNewTimestamp("");
     setNewText("");
+    setNewGeneral(false);
     await loadNotes();
   }
 
   function startEdit(note: Note) {
     setEditingId(note.id);
-    setEditTimestamp(formatTimestamp(note.timestampSeconds));
+    setEditTimestamp(note.general ? "" : formatTimestamp(note.timestampSeconds));
     setEditText(note.text);
   }
 
@@ -125,20 +140,28 @@ export default function Home() {
     e.preventDefault();
     setError(null);
 
-    const timestampSeconds = parseTimestamp(editTimestamp);
-    if (timestampSeconds === null) {
-      setError("Enter a timestamp like 0:42 or 42 (seconds).");
-      return;
-    }
     if (!editText.trim()) {
       setError("Note text can't be empty.");
       return;
     }
 
+    // A general note can stay general (leave the time blank) or get a timestamp added
+    let body;
+    if (editTimestamp.trim() === "") {
+      body = { text: editText.trim() };
+    } else {
+      const timestampSeconds = parseTimestamp(editTimestamp);
+      if (timestampSeconds === null) {
+        setError("Enter a timestamp like 0:42 or 42 (seconds).");
+        return;
+      }
+      body = { timestampSeconds, watchedUntilSeconds: watchedUntil, text: editText.trim() };
+    }
+
     const res = await fetch(`/api/notes/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ timestampSeconds, text: editText.trim() }),
+      body: JSON.stringify(body),
     });
 
     if (!res.ok) {
@@ -174,7 +197,22 @@ export default function Home() {
         single trainer, single demo video.)
       </p>
 
-      <video ref={videoRef} controls src={VIDEO_URL} />
+      <video
+        ref={videoRef}
+        controls
+        src={VIDEO_URL}
+        onTimeUpdate={() => {
+          // Only count time that actually played. timeupdate fires every ~0.25s during
+          // playback, so a jump bigger than that means the scrubber was dragged ahead.
+          const v = videoRef.current;
+          if (!v) return;
+          const step = v.currentTime - lastTimeRef.current;
+          if (step > 0 && step < 1.5) {
+            setWatchedUntil((prev) => Math.max(prev, v.currentTime));
+          }
+          lastTimeRef.current = v.currentTime;
+        }}
+      />
       <div className="video-controls-row">
         <button type="button" onClick={useCurrentVideoTime}>
           Use current video time
@@ -188,7 +226,16 @@ export default function Home() {
           value={newTimestamp}
           onChange={(e) => setNewTimestamp(e.target.value)}
           aria-label="Timestamp"
+          disabled={newGeneral}
         />
+        <label>
+          <input
+            type="checkbox"
+            checked={newGeneral}
+            onChange={(e) => setNewGeneral(e.target.checked)}
+          />{" "}
+          General note
+        </label>
         <input
           className="text-input"
           placeholder="knees caving on rep 3"

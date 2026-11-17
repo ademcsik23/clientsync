@@ -7,7 +7,8 @@ export const DEMO_VIDEO_ID = "demo-video-1";
 export type Note = {
   id: string;
   videoId: string;
-  timestampSeconds: number;
+  timestampSeconds: number | null; // null when the note is marked general
+  general: boolean;
   text: string;
   createdAt: string;
   updatedAt: string;
@@ -35,12 +36,14 @@ export async function getNotes(videoId: string = DEMO_VIDEO_ID): Promise<Note[]>
   const notes = await readAllNotes();
   return notes
     .filter((n) => n.videoId === videoId)
-    .sort((a, b) => a.timestampSeconds - b.timestampSeconds);
+    // general notes (no timestamp) go first, then earliest moment first
+    .sort((a, b) => (a.timestampSeconds ?? -1) - (b.timestampSeconds ?? -1));
 }
 
 export async function createNote(input: {
   videoId?: string;
-  timestampSeconds: number;
+  timestampSeconds: number | null;
+  general?: boolean;
   text: string;
 }): Promise<Note> {
   const notes = await readAllNotes();
@@ -48,7 +51,8 @@ export async function createNote(input: {
   const note: Note = {
     id: crypto.randomUUID(),
     videoId: input.videoId ?? DEMO_VIDEO_ID,
-    timestampSeconds: input.timestampSeconds,
+    timestampSeconds: input.general ? null : input.timestampSeconds,
+    general: input.general === true,
     text: input.text,
     createdAt: now,
     updatedAt: now,
@@ -68,7 +72,8 @@ export async function updateNote(
 
   const updated: Note = {
     ...notes[idx],
-    ...(patch.timestampSeconds !== undefined && { timestampSeconds: patch.timestampSeconds }),
+    // giving a general note a timestamp turns it into a normal timestamped note
+    ...(patch.timestampSeconds !== undefined && { timestampSeconds: patch.timestampSeconds, general: false }),
     ...(patch.text !== undefined && { text: patch.text }),
     updatedAt: new Date().toISOString(),
   };

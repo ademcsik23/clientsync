@@ -27,7 +27,7 @@ function post(body: unknown) {
 
 describe("Story 1 acceptance criteria", () => {
   it("AC1: a comment attaches to a specific timestamp in the video", async () => {
-    const res = await post({ timestampSeconds: 42, text: "knees caving on rep 3" });
+    const res = await post({ timestampSeconds: 42, watchedUntilSeconds: 50, text: "knees caving on rep 3" });
     expect(res.status).toBe(201);
 
     const list = await (await routes.GET()).json();
@@ -51,6 +51,11 @@ describe("Story 1 acceptance criteria", () => {
   it("AC3: a comment can't be saved at a point the trainer hasn't played to yet", async () => {
     // Trainer only watched to 0:10 but tries to comment at 0:30
     const res = await post({ timestampSeconds: 30, watchedUntilSeconds: 10, text: "fix your back" });
+    expect(res.status).toBe(400);
+  });
+
+  it("AC3: a comment is rejected when there's no record of the video being played at all", async () => {
+    const res = await post({ timestampSeconds: 5, text: "fix your back" });
     expect(res.status).toBe(400);
   });
 });

@@ -27,3 +27,8 @@ export function isValidTimestamp(value: unknown): value is number {
 export function isNonEmptyText(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
+
+/** Story 1 AC3: the trainer has to have played the video at least up to the moment they're commenting on. */
+export function hasWatchedTo(watchedUntilSeconds: unknown, timestampSeconds: number): boolean {
+  return typeof watchedUntilSeconds === "number" && watchedUntilSeconds >= timestampSeconds;
+}
