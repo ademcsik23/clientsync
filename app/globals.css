@@ -155,3 +155,34 @@ form.edit-row {
   flex: 1;
   align-items: center;
 }
+
+/* ---- login + account bar ---- */
+
+.account-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  background: #fff;
+  border-bottom: 1px solid #e5e5e5;
+  font-size: 0.9rem;
+}
+
+main.login {
+  max-width: 360px;
+  padding-top: 80px;
+}
+
+form.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+form.login-form input {
+  padding: 8px 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
