@@ -249,3 +249,28 @@ li.video-row {
   background: #e3f5ea;
   color: #1b7a3d;
 }
+
+/* ---- review page ---- */
+
+.review-status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.review-status-row .status {
+  margin-right: auto;
+}
+
+button.note-time {
+  border: none;
+  background: #f0f0f0;
+  padding: 4px 8px;
+}
+
+button.note-time:disabled {
+  cursor: default;
+  background: #eef0ff;
+  color: #3a3f8f;
+}
