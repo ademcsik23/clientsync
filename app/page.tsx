@@ -1,302 +1,83 @@
-"use client";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { statusLabel } from "@/lib/videos";
+import UploadForm from "./UploadForm";
 
-import { useEffect, useRef, useState } from "react";
-
-type Note = {
+type VideoRow = {
   id: string;
-  videoId: string;
-  timestampSeconds: number | null;
-  general: boolean;
-  text: string;
-  createdAt: string;
-  updatedAt: string;
+  title: string | null;
+  status: string;
+  created_at: string;
+  client: { full_name: string } | null;
 };
 
-// The old googleapis sample bucket now returns 403 (confirmed via curl -I),
-// which is why the video stayed black. MDN's CC0 sample clip serves with the
-// right content-type, Accept-Ranges, and CORS headers, so it actually plays.
-const VIDEO_URL =
-  "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
-
-/** "42" or "0:42" or "1:05" -> seconds. Returns null if unparseable. */
-function parseTimestamp(input: string): number | null {
-  const trimmed = input.trim();
-  if (!trimmed) return null;
-
-  if (trimmed.includes(":")) {
-    const [minStr, secStr] = trimmed.split(":");
-    const min = Number(minStr);
-    const sec = Number(secStr);
-    if (!Number.isFinite(min) || !Number.isFinite(sec) || min < 0 || sec < 0 || sec >= 60) {
-      return null;
-    }
-    return min * 60 + sec;
-  }
-
-  const seconds = Number(trimmed);
-  if (!Number.isFinite(seconds) || seconds < 0) return null;
-  return seconds;
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-function formatTimestamp(totalSeconds: number | null): string {
-  if (totalSeconds === null) return "General";
-  const whole = Math.floor(totalSeconds);
-  const min = Math.floor(whole / 60);
-  const sec = whole % 60;
-  return `${min}:${sec.toString().padStart(2, "0")}`;
-}
+// Home page. Clients see an upload form and their own videos;
+// trainers see their clients' videos. RLS decides which rows come back.
+export default async function Home() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null; // middleware already sends logged-out users to /login
 
-export default function Home() {
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role, full_name, trainer_id")
+    .eq("id", user.id)
+    .single();
 
-  // New-note form state
-  const [newTimestamp, setNewTimestamp] = useState("");
-  const [newText, setNewText] = useState("");
-  const [newGeneral, setNewGeneral] = useState(false);
-
-  // Furthest point the trainer has actually played to (Story 1 AC3)
-  const [watchedUntil, setWatchedUntil] = useState(0);
-  const lastTimeRef = useRef(0);
-
-  // Which note is being edited, and its draft values
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editTimestamp, setEditTimestamp] = useState("");
-  const [editText, setEditText] = useState("");
-
-  const videoRef = useRef<HTMLVideoElement>(null);
-
-  async function loadNotes() {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/notes");
-      if (!res.ok) throw new Error("Failed to load notes");
-      const data = await res.json();
-      setNotes(data);
-    } catch (err) {
-      setError("Could not load notes.");
-    } finally {
-      setLoading(false);
-    }
+  if (!profile) {
+    return (
+      <main>
+        <p className="error">This account has no profile yet. Run supabase/seed.sql.</p>
+      </main>
+    );
   }
 
-  useEffect(() => {
-    loadNotes();
-  }, []);
+  const { data } = await supabase
+    .from("videos")
+    .select("id, title, status, created_at, client:profiles!videos_client_id_fkey(full_name)")
+    .order("created_at", { ascending: false });
+  const videos = (data ?? []) as unknown as VideoRow[];
 
-  async function handleCreate(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-
-    if (!newText.trim()) {
-      setError("Note text can't be empty.");
-      return;
-    }
-
-    let body;
-    if (newGeneral) {
-      body = { general: true, text: newText.trim() };
-    } else {
-      const timestampSeconds = parseTimestamp(newTimestamp);
-      if (timestampSeconds === null) {
-        setError("Enter a timestamp like 0:42, or check \"General note\".");
-        return;
-      }
-      body = { timestampSeconds, watchedUntilSeconds: watchedUntil, text: newText.trim() };
-    }
-
-    const res = await fetch("/api/notes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setError(body.error ?? "Failed to create note.");
-      return;
-    }
-
-    setNewTimestamp("");
-    setNewText("");
-    setNewGeneral(false);
-    await loadNotes();
-  }
-
-  function startEdit(note: Note) {
-    setEditingId(note.id);
-    setEditTimestamp(note.general ? "" : formatTimestamp(note.timestampSeconds));
-    setEditText(note.text);
-  }
-
-  function cancelEdit() {
-    setEditingId(null);
-    setEditTimestamp("");
-    setEditText("");
-  }
-
-  async function handleUpdate(e: React.FormEvent, id: string) {
-    e.preventDefault();
-    setError(null);
-
-    if (!editText.trim()) {
-      setError("Note text can't be empty.");
-      return;
-    }
-
-    // A general note can stay general (leave the time blank) or get a timestamp added
-    let body;
-    if (editTimestamp.trim() === "") {
-      body = { text: editText.trim() };
-    } else {
-      const timestampSeconds = parseTimestamp(editTimestamp);
-      if (timestampSeconds === null) {
-        setError("Enter a timestamp like 0:42 or 42 (seconds).");
-        return;
-      }
-      body = { timestampSeconds, watchedUntilSeconds: watchedUntil, text: editText.trim() };
-    }
-
-    const res = await fetch(`/api/notes/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setError(body.error ?? "Failed to update note.");
-      return;
-    }
-
-    cancelEdit();
-    await loadNotes();
-  }
-
-  async function handleDelete(id: string) {
-    setError(null);
-    const res = await fetch(`/api/notes/${id}`, { method: "DELETE" });
-    if (!res.ok) {
-      setError("Failed to delete note.");
-      return;
-    }
-    await loadNotes();
-  }
-
-  function useCurrentVideoTime() {
-    const current = videoRef.current?.currentTime ?? 0;
-    setNewTimestamp(formatTimestamp(current));
-  }
+  const isTrainer = profile.role === "trainer";
 
   return (
     <main>
-      <h1>Check-in video feedback</h1>
-      <p className="subtitle">
-        Add timestamped notes while reviewing the client&apos;s video. (No login this week —
-        single trainer, single demo video.)
-      </p>
+      <h1>{isTrainer ? "Client check-ins" : "My check-in videos"}</h1>
 
-      <video
-        ref={videoRef}
-        controls
-        src={VIDEO_URL}
-        onTimeUpdate={() => {
-          // Only count time that actually played. timeupdate fires every ~0.25s during
-          // playback, so a jump bigger than that means the scrubber was dragged ahead.
-          const v = videoRef.current;
-          if (!v) return;
-          const step = v.currentTime - lastTimeRef.current;
-          if (step > 0 && step < 1.5) {
-            setWatchedUntil((prev) => Math.max(prev, v.currentTime));
-          }
-          lastTimeRef.current = v.currentTime;
-        }}
-      />
-      <div className="video-controls-row">
-        <button type="button" onClick={useCurrentVideoTime}>
-          Use current video time
-        </button>
-      </div>
+      {!isTrainer &&
+        (profile.trainer_id ? (
+          <UploadForm clientId={user.id} trainerId={profile.trainer_id} />
+        ) : (
+          <p className="error">You don&apos;t have a trainer assigned yet.</p>
+        ))}
 
-      <form className="note-form" onSubmit={handleCreate}>
-        <input
-          className="ts-input"
-          placeholder="0:42"
-          value={newTimestamp}
-          onChange={(e) => setNewTimestamp(e.target.value)}
-          aria-label="Timestamp"
-          disabled={newGeneral}
-        />
-        <label>
-          <input
-            type="checkbox"
-            checked={newGeneral}
-            onChange={(e) => setNewGeneral(e.target.checked)}
-          />{" "}
-          General note
-        </label>
-        <input
-          className="text-input"
-          placeholder="knees caving on rep 3"
-          value={newText}
-          onChange={(e) => setNewText(e.target.value)}
-          aria-label="Note text"
-        />
-        <button type="submit" className="primary">
-          Add note
-        </button>
-      </form>
-      {error && <p className="error">{error}</p>}
-
-      <h2>Notes ({notes.length})</h2>
-      {loading ? (
-        <p className="empty">Loading…</p>
-      ) : notes.length === 0 ? (
-        <p className="empty">No notes yet. Add one above.</p>
+      <h2>{isTrainer ? `Videos (${videos.length})` : `Sent (${videos.length})`}</h2>
+      {videos.length === 0 ? (
+        <p className="empty">
+          {isTrainer ? "No client videos yet." : "You haven't sent any videos yet."}
+        </p>
       ) : (
-        <ul className="note-list">
-          {notes.map((note) =>
-            editingId === note.id ? (
-              <li key={note.id} className="note">
-                <form className="edit-row" onSubmit={(e) => handleUpdate(e, note.id)}>
-                  <input
-                    className="ts-input"
-                    value={editTimestamp}
-                    onChange={(e) => setEditTimestamp(e.target.value)}
-                    aria-label="Edit timestamp"
-                  />
-                  <input
-                    className="text-input"
-                    value={editText}
-                    onChange={(e) => setEditText(e.target.value)}
-                    aria-label="Edit note text"
-                  />
-                  <div className="note-actions">
-                    <button type="submit" className="primary">
-                      Save
-                    </button>
-                    <button type="button" onClick={cancelEdit}>
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              </li>
-            ) : (
-              <li key={note.id} className="note">
-                <span className="note-time">{formatTimestamp(note.timestampSeconds)}</span>
-                <span className="note-text">{note.text}</span>
-                <div className="note-actions">
-                  <button type="button" onClick={() => startEdit(note)}>
-                    Edit
-                  </button>
-                  <button type="button" className="danger" onClick={() => handleDelete(note.id)}>
-                    Delete
-                  </button>
+        <ul className="video-list">
+          {videos.map((v) => (
+            <li key={v.id} className="video-row">
+              <div>
+                <Link href={`/videos/${v.id}`} className="video-title">
+                  {v.title ?? "Untitled video"}
+                </Link>
+                <div className="video-meta">
+                  {isTrainer && v.client ? `${v.client.full_name} · ` : ""}
+                  {formatDate(v.created_at)}
                 </div>
-              </li>
-            )
-          )}
+              </div>
+              <span className={`status status-${v.status}`}>{statusLabel(v.status)}</span>
+            </li>
+          ))}
         </ul>
       )}
     </main>

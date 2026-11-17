@@ -186,3 +186,66 @@ form.login-form input {
   border-radius: 6px;
   font-size: 0.95rem;
 }
+
+/* ---- home: upload + video list ---- */
+
+form.upload-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  margin: 16px 0 24px;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+}
+
+.success {
+  color: #1b7a3d;
+  margin: 0;
+}
+
+ul.video-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+li.video-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+}
+
+.video-title {
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.video-meta {
+  color: #666;
+  font-size: 0.85rem;
+  margin-top: 2px;
+}
+
+.status {
+  font-size: 0.8rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.status-pending {
+  background: #fff4e0;
+  color: #8a5a00;
+}
+
+.status-reviewed {
+  background: #e3f5ea;
+  color: #1b7a3d;
+}
