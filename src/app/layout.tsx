@@ -14,8 +14,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${body.variable} ${display.variable}`}>
-      <body>
+    // suppressHydrationWarning: browser extensions like Grammarly add attributes to <html>/<body>
+    // before React loads, which isn't a real mismatch in our code
+    <html lang="en" className={`${body.variable} ${display.variable}`} suppressHydrationWarning>
+      <body suppressHydrationWarning>
         <AccountBar />
         {children}
       </body>
