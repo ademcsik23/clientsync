@@ -105,6 +105,16 @@ describe.skipIf(!url || !key || !password)("Story 6 access rules (real database)
     expect(seenByClient.data?.status).toBe("reviewed");
   });
 
+  it("Story 10: only the client who sent it can stamp it 'seen' (runs after it's reviewed)", async () => {
+    await client2.db.rpc("mark_video_seen", { vid: videoId });
+    const afterStranger = await trainer.db.from("videos").select("seen_at").eq("id", videoId).single();
+    expect(afterStranger.data?.seen_at).toBeNull();
+
+    await client1.db.rpc("mark_video_seen", { vid: videoId });
+    const afterOwner = await trainer.db.from("videos").select("seen_at").eq("id", videoId).single();
+    expect(afterOwner.data?.seen_at).not.toBeNull();
+  });
+
   it("negative: another client can't mark it reviewed", async () => {
     const { data } = await client2.db
       .from("videos")

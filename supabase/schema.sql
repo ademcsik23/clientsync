@@ -107,3 +107,14 @@ create policy "client deletes own file" on storage.objects for delete
 -- Story 9 / exercise picker (added Dec 11): which exercise a video is of.
 -- null shows as "Uncategorized".
 alter table videos add column exercise text;
+
+-- Story 10 "seen" receipt (added Dec 11): when the client opens their reviewed feedback.
+alter table videos add column seen_at timestamptz;
+
+-- Clients can't update videos directly (only the trainer can), so this function
+-- lets a client stamp ONLY seen_at, ONLY on their own reviewed video.
+create function mark_video_seen(vid uuid) returns void
+language sql security definer set search_path = public as $$
+  update videos set seen_at = now()
+  where id = vid and client_id = auth.uid() and status = 'reviewed' and seen_at is null
+$$;

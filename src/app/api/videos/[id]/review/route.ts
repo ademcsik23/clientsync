@@ -30,7 +30,7 @@ export async function POST(_req: NextRequest, { params }: Params) {
   // RLS only allows the assigned trainer to update the video
   const { data } = await supabase
     .from("videos")
-    .update({ status: "reviewed", reviewed_at: new Date().toISOString() })
+    .update({ status: "reviewed", reviewed_at: new Date().toISOString(), seen_at: null })
     .eq("id", id)
     .select();
 
