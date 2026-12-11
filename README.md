@@ -8,16 +8,19 @@ Built with Next.js 15 (TypeScript) and Supabase (login, Postgres database, priva
 
 ---
 
-## What you need first
+## How to run it
 
-- **Node.js 20 or newer**: check with `node -v`. Download from https://nodejs.org
-- **Git**: check with `git --version`
+**What it is:** a web app for online personal trainers and their clients: a client privately sends a workout video, the trainer leaves feedback pinned to the exact moment in the clip, and the client sees when feedback is ready.
+
+### You need
+
+- **Node.js 20 or newer** (check with `node -v`), from https://nodejs.org
+- **Git** (check with `git --version`)
 - **A free Supabase account**: https://supabase.com
-- **A short video file** (under 50 MB) to upload while testing. Any phone clip works.
+- **A free API Ninjas key**: https://api-ninjas.com (sign up, then copy the key from your account page)
+- **A short video file** (under 50 MB) to upload while trying it. Any phone clip works.
 
-## Setup
-
-### 1. Get the code and install packages
+### Get the code and install
 
 ```
 git clone https://github.com/ademcsik23/clientsync.git
@@ -25,42 +28,55 @@ cd clientsync
 npm install
 ```
 
-### 2. Create the Supabase project
+### Set up the database (Supabase, one time)
 
-1. At https://supabase.com, click **New project**. Any name, free plan, any region. Wait for it to finish setting up.
+1. At https://supabase.com, click **New project**. Any name, free plan, any region. Wait for it to finish.
 2. Go to **SQL Editor → New query**. Paste in all of [`supabase/schema.sql`](supabase/schema.sql) and click **Run**. You should see "Success. No rows returned." This creates the tables, the private `videos` storage bucket, and the access rules.
-3. Go to **Authentication → Users → Add user → Create new user** and create these three users. Tick **Auto Confirm User** each time, and use any password you like (the same one for all three is easiest):
+3. Go to **Authentication → Users → Add user → Create new user** and create these three users. Tick **Auto Confirm User** each time, and use the same password for all three:
    - `trainer@clientsync.test`
    - `client1@clientsync.test`
    - `client2@clientsync.test`
-4. Back in **SQL Editor → New query**, paste in [`supabase/seed.sql`](supabase/seed.sql) and click **Run**. This makes the first account a trainer and assigns both clients to them. Check it worked: **Table Editor → profiles** should show 3 rows.
+4. Back in **SQL Editor → New query**, paste in [`supabase/seed.sql`](supabase/seed.sql) and click **Run**. This makes the first account a trainer and assigns both clients to them. Check: **Table Editor → profiles** shows 3 rows.
 
-### 3. Add your keys
-
-Copy the example file:
+### Secrets
 
 ```
 cp .env.example .env
 ```
 
-(On Windows PowerShell: `copy .env.example .env`)
+(Windows PowerShell: `copy .env.example .env`)
 
-Open `.env` and fill in the values. In Supabase, click **Connect** at the top of your project to find them:
+Then open `.env` and fill in each value:
 
-| Name | Where it comes from | Required? |
-|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Connect (looks like `https://xxxx.supabase.co`) | Yes |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase → Connect (starts with `sb_publishable_`). Use the publishable/anon key, **never** the secret/service_role key | Yes |
-| `API_NINJAS_KEY` | Free key from https://api-ninjas.com (used by the exercise lookup) | Yes |
-| `TEST_USER_PASSWORD` | The password you gave the three demo accounts in step 2 | Only for the access-rule tests |
+| Variable | Where it comes from |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase: click **Connect** at the top of your project (looks like `https://xxxx.supabase.co`) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Same **Connect** panel (starts with `sb_publishable_`). Use the publishable/anon key, **never** the secret/service_role key |
+| `API_NINJAS_KEY` | Your API Ninjas account page |
+| `TEST_USER_PASSWORD` | The password you gave the three demo users above. Only used by the access-rule tests |
 
-### 4. Start the app
+### Start it
 
 ```
 npm run dev
 ```
 
-Open http://localhost:3000. You'll be sent to the login page.
+Then open http://localhost:3000. You'll be sent to the login page.
+
+### Try it
+
+- **Test accounts:** `trainer@clientsync.test`, `client1@clientsync.test`, `client2@clientsync.test`, with the password you chose above.
+- **Sample data:** the app starts empty. Log in as `client1@clientsync.test` and upload any short video. That gives the trainer something to review (walkthrough below).
+
+### Run the tests
+
+```
+npm test
+```
+
+All tests should pass. `tests/access.test.ts` logs in as the three demo accounts to prove the access rules against your Supabase database, so it needs `TEST_USER_PASSWORD` in `.env`. If that's blank, those tests are skipped and the rest still run. What each test covers is in [docs/test-plan.md](docs/test-plan.md).
+
+---
 
 ## Trying it out (the full MVP loop)
 
@@ -70,16 +86,6 @@ Open http://localhost:3000. You'll be sent to the login page.
 4. Click **Mark reviewed**.
 5. **Log in as `client1@clientsync.test` again.** The video now says **Feedback ready**. Open it and click a note's timestamp to jump straight to that moment.
 6. **Log in as `client2@clientsync.test`.** Their list is empty, and pasting the link to Client One's video shows "you don't have access". Videos are only visible to the client who sent them and their trainer.
-
-## Running the tests
-
-```
-npm test
-```
-
-All tests should pass. `tests/access.test.ts` logs in as the three demo accounts to prove the access rules against your Supabase database, so it needs `TEST_USER_PASSWORD` in `.env` set to the password you gave them. If that's blank, those tests are skipped and the rest still run.
-
-What each test covers, and what isn't covered and why, is in [docs/test-plan.md](docs/test-plan.md).
 
 ## Project layout
 
@@ -96,10 +102,13 @@ supabase/
   schema.sql            tables, access rules (row level security), storage bucket
   seed.sql              gives the three demo accounts their roles
 tests/                  Vitest tests, written from the acceptance criteria
-docs/                   concept brief, backlog, test plan
+docs/                   concept brief, backlog, PRD, architecture, test plan, decisions/
+CLAUDE.md               standing instructions for the AI agent used to build this
 ```
 
 ## Troubleshooting
+
+- **Login fails with a blank error, or nothing loads after the project sat unused**: Supabase pauses free projects after about a week. Open your project in the Supabase dashboard and click **Restore**.
 
 - **Stuck on the login page / "Wrong email or password"**: check the user exists in Supabase → Authentication → Users and was created with **Auto Confirm User** ticked.
 - **"This account has no profile yet"**: run `supabase/seed.sql` after creating the three users.
