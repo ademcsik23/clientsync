@@ -19,14 +19,14 @@ export default async function VideoPage({ params }: Params) {
   // RLS returns nothing if this isn't your video or your client's video (Story 6 AC2)
   const { data: video } = await supabase
     .from("videos")
-    .select("id, title, status, storage_path, created_at, client:profiles!videos_client_id_fkey(full_name)")
+    .select("id, title, exercise, status, storage_path, created_at, client:profiles!videos_client_id_fkey(full_name)")
     .eq("id", id)
     .maybeSingle();
 
   if (!video) {
     return (
       <main>
-        <Link href="/">← Back</Link>
+        <Link href="/" className="back-link">← Back</Link>
         <p className="error">This video doesn&apos;t exist, or you don&apos;t have access to it.</p>
       </main>
     );
@@ -47,9 +47,10 @@ export default async function VideoPage({ params }: Params) {
 
   return (
     <main>
-      <Link href="/">← Back</Link>
-      <h1>{video.title ?? "Untitled video"}</h1>
+      <Link href="/" className="back-link">← Back</Link>
+      <h1>{video.exercise ?? video.title ?? "Untitled video"}</h1>
       <p className="subtitle">
+        {video.exercise && video.title && video.title !== video.exercise ? `${video.title} · ` : ""}
         {client ? `${client.full_name} · ` : ""}
         {new Date(video.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
       </p>

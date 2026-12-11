@@ -137,6 +137,7 @@ export default function ReviewPanel({ videoId, videoUrl, status, isTrainer, note
 
   return (
     <>
+      <div className="card video-card">
       {videoUrl ? (
         <video ref={videoRef} controls playsInline src={videoUrl} onTimeUpdate={handleTimeUpdate} />
       ) : (
@@ -156,9 +157,10 @@ export default function ReviewPanel({ videoId, videoUrl, status, isTrainer, note
           </button>
         )}
       </div>
+      </div>
 
       {isTrainer && (
-        <form className="note-form" onSubmit={handleCreate}>
+        <form className="card note-form" onSubmit={handleCreate}>
           <input
             className="ts-input"
             placeholder="0:42"
@@ -185,7 +187,7 @@ export default function ReviewPanel({ videoId, videoUrl, status, isTrainer, note
       )}
       {error && <p className="error">{error}</p>}
 
-      <h2>Feedback ({notes.length})</h2>
+      <h2 className="group-title">Feedback ({notes.length})</h2>
       {notes.length === 0 ? (
         <p className="empty">{isTrainer ? "No notes yet. Add one above." : "Your trainer hasn't left feedback yet."}</p>
       ) : (

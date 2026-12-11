@@ -22,3 +22,37 @@ export function videoStoragePath(clientId: string, fileName: string, now: number
 export function statusLabel(status: string): string {
   return status === "reviewed" ? "Feedback ready" : "Not yet reviewed";
 }
+
+/** Unreviewed videos first (they need the trainer), then newest first. */
+export function sortForReview<T extends { status: string; created_at: string }>(videos: T[]): T[] {
+  return [...videos].sort((a, b) => {
+    if (a.status !== b.status) return a.status === "pending" ? -1 : 1;
+    return b.created_at.localeCompare(a.created_at);
+  });
+}
+
+export type ClientGroup<T> = { clientId: string; clientName: string; pendingCount: number; videos: T[] };
+
+/**
+ * Story 2: each client's videos together, in review order. Clients with the most
+ * waiting videos come first, so the trainer's queue starts with who needs them.
+ */
+export function groupByClient<T extends { status: string; created_at: string; clientId: string; clientName: string }>(
+  videos: T[]
+): ClientGroup<T>[] {
+  const groups = new Map<string, T[]>();
+  for (const v of videos) {
+    const list = groups.get(v.clientId) ?? [];
+    list.push(v);
+    groups.set(v.clientId, list);
+  }
+
+  return [...groups.values()]
+    .map((list) => ({
+      clientId: list[0].clientId,
+      clientName: list[0].clientName,
+      pendingCount: list.filter((v) => v.status === "pending").length,
+      videos: sortForReview(list),
+    }))
+    .sort((a, b) => b.pendingCount - a.pendingCount || a.clientName.localeCompare(b.clientName));
+}
