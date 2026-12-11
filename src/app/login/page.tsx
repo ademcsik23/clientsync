@@ -30,8 +30,13 @@ export default function LoginPage() {
 
   return (
     <main className="login">
-      <h1>ClientSync</h1>
-      <p className="subtitle">Log in to send or review check-in videos.</p>
+      <div className="card login-card">
+        <div className="brand brand-large">
+          <span className="brand-mark">▶</span> ClientSync
+        </div>
+        <p className="subtitle">
+          Form-check videos and feedback pinned to the exact moment. Log in to send or review check-ins.
+        </p>
 
       <form className="login-form" onSubmit={handleLogin}>
         <input
@@ -55,6 +60,7 @@ export default function LoginPage() {
         </button>
       </form>
       {error && <p className="error">{error}</p>}
+      </div>
     </main>
   );
 }
