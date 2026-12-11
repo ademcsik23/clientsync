@@ -47,6 +47,9 @@
 | **Story 2 AC2** Newest unreviewed video shows as pending, not missing | `history.test.ts` › the newest unreviewed video shows as waiting |
 | **Story 9 AC1** Videos can be filtered by exercise | `exercises.test.ts` › filter offers each exercise once, filtering ignores capitalization |
 | **Story 9 AC2** Untagged videos show under "Uncategorized" | `exercises.test.ts` › a video with no exercise appears under "Uncategorized" |
+| **Story 8 AC1** Two videos of the same exercise can be compared, with dates | `progress.test.ts` › offers the other videos of the same exercise, oldest first |
+| **Story 8 AC2** Only one video of that exercise → explained, not broken | `progress.test.ts` › nothing to compare with only one video; untagged can't be matched. The page shows the explanation (checked by hand) |
+| **Story 10 AC1/AC2** Trainer sees "Seen by client" vs "Feedback sent" | `progress.test.ts` › trainer status labels. `access.test.ts` › only the client who sent it can stamp it seen (a stranger's attempt changes nothing) |
 | Exercise suggestions from API Ninjas (Lab 6 outside service) | `exercises.test.ts` › the route returns only names and keeps the key on the server; missing key → 500; API down or erroring → 502 (form falls back to typing); bad input → 400. `fetch` is stubbed so the tests don't depend on API Ninjas being up |
 
 ---

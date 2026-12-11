@@ -93,8 +93,8 @@ on adjacent-problem evidence. Questions asked are listed at the end.
 **As a** client, **I want to** compare an older video of an exercise with a newer one, **so that** I can see whether my form has actually improved.
 
 **Acceptance criteria**
-- [ ] Given a client has two or more videos logged for the same exercise, when they select "compare," then both display together with their dates.
-- [ ] Given a client has only one video for that exercise, when they try to compare, then the app explains a second video is needed rather than showing a broken/empty view.
+- [x] Given a client has two or more videos logged for the same exercise, when they select "compare," then both display together with their dates. *(Built Dec 11: side-by-side players, older on the left, with one button to play both.)*
+- [x] Given a client has only one video for that exercise, when they try to compare, then the app explains a second video is needed rather than showing a broken/empty view.
 
 **Evidence.** Interview 1, 9/9/2026 — "thought it would be useful to compare an older video with a newer video to see if his form improved."
 
@@ -108,6 +108,17 @@ on adjacent-problem evidence. Questions asked are listed at the end.
 - [x] Given a client uploads a video without tagging an exercise, when they view history, then it appears under "uncategorized" rather than disappearing.
 
 **Evidence.** Interview 3, 9/9/2026 — "having all training videos organized by exercise would make it easier to track progress."
+
+---
+
+## Story 10 (added Dec 11)
+**As a** trainer, **I want to** know when my client has actually opened my feedback, **so that** I'm not left wondering if it landed. (The mirror of Story 3.)
+
+**Acceptance criteria**
+- [x] Given I've marked a video reviewed, when the client opens it, then my queue shows **Seen by client** with when.
+- [x] Given the client hasn't opened it yet, when I look at my queue, then it shows **Feedback sent**, not "seen".
+
+**Evidence.** CP-M1 concept brief and pitch: the product should "confirm the client saw it." Inferred from the brief, not from an interview, the same caveat as Story 4. Added because it was cheap once Story 3 existed, and it closes the loop the pitch promised.
 
 ---
 
@@ -132,7 +143,8 @@ on adjacent-problem evidence. Questions asked are listed at the end.
 | 7. Fast upload | Must | ✅ Built (MVP slice) |
 | 5. Plain-language feedback | Should | ❌ Not built: partly met by short notes pinned to a moment; "plain language" is hard to enforce |
 | 9. Organize by exercise | Could | ✅ Built Dec 11 (exercise picker + filter) |
-| 8. Compare old vs new | Could | ❌ Not built: needs a side-by-side player; out of time |
+| 8. Compare old vs new | Could | ✅ Built Dec 11 (side-by-side compare page) |
+| 10. Trainer sees client opened feedback | Could | ✅ Built Dec 11 ("Seen by client" receipt) |
 | 4. Reusable snippets | Won't | ❌ Still Won't: no interview confirmed retyping is the bottleneck |
 
 ## MVP Slice
@@ -164,4 +176,6 @@ Written up Dec 11. Each entry is dated to when the change was actually made.
 | Nov 16 | Added Story 7 AC: file type / empty / 50 MB check | Supabase free plan caps uploads at 50 MB; the client should hear that before waiting on an upload |
 | Dec 11 | Story 2 built (pulled in after the MVP slice was done) | It was a Must left outside the slice for time; the slice finished early enough to add it |
 | Dec 11 | Story 9 built, with exercise picked at upload from API Ninjas suggestions | Uses the Lab 6 outside service for a real feature, and consistent names make the filter work ("RDL" vs "Romanian Deadlift") |
-| Dec 11 | Story 8 and Story 5 left unbuilt | Out of time; neither is needed for the core loop |
+| Dec 11 | Story 8 built (compare page) after all | The exercise tag from Story 9 made matching videos of the same lift easy |
+| Dec 11 | Story 10 added and built ("Seen by client") | The pitch promised "confirm the client saw it" and no story covered it. Clients can't update videos under RLS, so a small `security definer` function stamps only `seen_at` on their own reviewed video |
+| Dec 11 | Story 5 left unbuilt | Partly met by short notes pinned to a moment; "plain language" is hard to define as a check |
