@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { groupByClient, sortForReview, statusLabel } from "@/lib/videos";
+import {
+  avatarHue,
+  groupByClient,
+  initials,
+  relativeTime,
+  sortForReview,
+  statusLabel,
+  trainerStatusLabel,
+} from "@/lib/videos";
 import { exerciseOptions, filterByExercise } from "@/lib/exercises";
 import UploadForm from "./UploadForm";
 
@@ -9,30 +17,39 @@ type VideoItem = {
   title: string | null;
   exercise: string | null;
   status: string;
+  seenAt: string | null;
   created_at: string;
   clientId: string;
   clientName: string;
   noteCount: number;
 };
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+function Avatar({ name }: { name: string }) {
+  return (
+    <span className="avatar" style={{ ["--hue" as string]: avatarHue(name) }} aria-hidden="true">
+      {initials(name)}
+    </span>
+  );
 }
 
-function VideoRow({ v }: { v: VideoItem }) {
+function VideoRow({ v, isTrainer }: { v: VideoItem; isTrainer: boolean }) {
   const heading = v.exercise ?? v.title ?? "Untitled video";
   const extra = v.exercise && v.title && v.title !== v.exercise ? v.title : null;
+  const label = isTrainer ? trainerStatusLabel(v.status, v.seenAt) : statusLabel(v.status);
+  const tone = v.status !== "reviewed" ? "pending" : isTrainer && v.seenAt ? "seen" : "reviewed";
+
   return (
     <li>
-      <Link href={`/videos/${v.id}`} className="video-row">
-        <div>
+      <Link href={`/videos/${v.id}`} className={`video-row tone-${tone}`}>
+        <div className="video-main">
           <div className="video-title">{heading}</div>
           <div className="video-meta">
-            {extra ? `${extra} · ` : ""}
-            {formatDate(v.created_at)} · {v.noteCount} {v.noteCount === 1 ? "note" : "notes"}
+            {extra && <span>{extra}</span>}
+            <span>{relativeTime(v.created_at)}</span>
+            <span>{v.noteCount === 0 ? "No notes yet" : `${v.noteCount} ${v.noteCount === 1 ? "note" : "notes"}`}</span>
           </div>
         </div>
-        <span className={`status status-${v.status}`}>{statusLabel(v.status)}</span>
+        <span className={`status status-${tone}`}>{label}</span>
       </Link>
     </li>
   );
@@ -67,7 +84,7 @@ export default async function Home({ searchParams }: Props) {
   const { data } = await supabase
     .from("videos")
     .select(
-      "id, title, exercise, status, created_at, client_id, client:profiles!videos_client_id_fkey(full_name), notes(count)"
+      "id, title, exercise, status, seen_at, created_at, client_id, client:profiles!videos_client_id_fkey(full_name), notes(count)"
     )
     .order("created_at", { ascending: false });
 
@@ -76,6 +93,7 @@ export default async function Home({ searchParams }: Props) {
     title: row.title,
     exercise: row.exercise,
     status: row.status,
+    seenAt: row.seen_at,
     created_at: row.created_at,
     clientId: row.client_id,
     clientName: row.client?.full_name ?? "Client",
@@ -86,30 +104,37 @@ export default async function Home({ searchParams }: Props) {
   const videos = filterByExercise(allVideos, chosen);
   const isTrainer = profile.role === "trainer";
   const waiting = allVideos.filter((v) => v.status === "pending").length;
+  const ready = allVideos.filter((v) => v.status === "reviewed").length;
+  const firstName = profile.full_name.split(" ")[0];
+
+  const headline = isTrainer
+    ? waiting === 0
+      ? "You're all caught up"
+      : `${waiting} ${waiting === 1 ? "set" : "sets"} waiting for you`
+    : `Hey ${firstName}, ready for a form check?`;
+  const subline = isTrainer
+    ? waiting === 0
+      ? "New check-ins from your clients will show up here."
+      : "Oldest questions first: clients with videos waiting are at the top."
+    : ready > 0
+      ? `${ready} ${ready === 1 ? "video has" : "videos have"} feedback from your trainer.`
+      : "Record a set, send it here, and your trainer will mark the exact moments to fix.";
 
   return (
     <main>
-      <div className="page-head">
-        <div>
-          <h1>{isTrainer ? "Review queue" : "My check-ins"}</h1>
-          <p className="subtitle">
-            {isTrainer
-              ? waiting === 0
-                ? "You're all caught up."
-                : `${waiting} ${waiting === 1 ? "video is" : "videos are"} waiting for your feedback.`
-              : "Send your trainer a set to check, and see their feedback here."}
-          </p>
-        </div>
-      </div>
+      <section className="hero">
+        <h1>{headline}</h1>
+        <p className="subtitle">{subline}</p>
+      </section>
 
       {!isTrainer &&
         (profile.trainer_id ? (
           <UploadForm clientId={user.id} trainerId={profile.trainer_id} />
         ) : (
-          <p className="error">You don&apos;t have a trainer assigned yet.</p>
+          <p className="error">You don&apos;t have a trainer assigned yet. Ask your trainer to add you.</p>
         ))}
 
-      {options.length > 0 && (
+      {options.length > 1 && (
         <nav className="chips" aria-label="Filter by exercise">
           <Link href="/" className={`chip ${!chosen ? "chip-on" : ""}`}>
             All
@@ -127,35 +152,43 @@ export default async function Home({ searchParams }: Props) {
       )}
 
       {videos.length === 0 ? (
-        <p className="empty">
-          {chosen
-            ? "No videos for that exercise."
-            : isTrainer
-              ? "No client videos yet."
-              : "You haven't sent any videos yet."}
-        </p>
+        <div className="empty-state">
+          {chosen ? (
+            <>
+              <p>No videos for {chosen} yet.</p>
+              <Link href="/">Show all videos</Link>
+            </>
+          ) : isTrainer ? (
+            <p>No check-ins yet. When a client sends a video, it lands here with a &ldquo;Not yet reviewed&rdquo; tag.</p>
+          ) : (
+            <p>Nothing sent yet. Pick a video above and send your first set.</p>
+          )}
+        </div>
       ) : isTrainer ? (
         groupByClient(videos).map((group) => (
           <section key={group.clientId} className="client-group">
             <h2 className="group-title">
-              {group.clientName}
+              <Avatar name={group.clientName} />
+              <span className="group-name">{group.clientName}</span>
               <span className="group-count">
                 {group.pendingCount > 0 ? `${group.pendingCount} waiting` : "All reviewed"}
               </span>
             </h2>
             <ul className="video-list">
               {group.videos.map((v) => (
-                <VideoRow key={v.id} v={v} />
+                <VideoRow key={v.id} v={v} isTrainer />
               ))}
             </ul>
           </section>
         ))
       ) : (
-        <section>
-          <h2 className="group-title">History</h2>
+        <section className="client-group">
+          <h2 className="group-title">
+            <span className="group-name">Your history</span>
+          </h2>
           <ul className="video-list">
             {sortForReview(videos).map((v) => (
-              <VideoRow key={v.id} v={v} />
+              <VideoRow key={v.id} v={v} isTrainer={false} />
             ))}
           </ul>
         </section>

@@ -41,11 +41,16 @@ export default function ReviewPanel({ videoId, videoUrl, status, isTrainer, note
   const [watchedUntil, setWatchedUntil] = useState(0);
   const lastTimeRef = useRef(0);
 
+  // For the tape strip under the video
+  const [duration, setDuration] = useState(0);
+  const [currentTime, setCurrentTime] = useState(0);
+
   function handleTimeUpdate() {
     // timeupdate fires every ~0.25s while playing, so a bigger jump means
     // the scrubber was dragged ahead, and that doesn't count as watching
     const v = videoRef.current;
     if (!v) return;
+    setCurrentTime(v.currentTime);
     const step = v.currentTime - lastTimeRef.current;
     if (step > 0 && step < 1.5) {
       setWatchedUntil((prev) => Math.max(prev, v.currentTime));
@@ -139,9 +144,46 @@ export default function ReviewPanel({ videoId, videoUrl, status, isTrainer, note
     <>
       <div className="card video-card">
       {videoUrl ? (
-        <video ref={videoRef} controls playsInline src={videoUrl} onTimeUpdate={handleTimeUpdate} />
+        <video
+          ref={videoRef}
+          controls
+          playsInline
+          src={videoUrl}
+          onTimeUpdate={handleTimeUpdate}
+          onLoadedMetadata={() => setDuration(videoRef.current?.duration ?? 0)}
+        />
       ) : (
         <p className="error">This video couldn&apos;t be loaded. Try refreshing the page.</p>
+      )}
+
+      {/* Tape strip: how far the trainer has really watched (Story 1 AC3), and a marker per note */}
+      {videoUrl && duration > 0 && (
+        <div className="tape" aria-label="Video timeline with feedback markers">
+          <div className="tape-track">
+            {isTrainer && (
+              <div className="tape-watched" style={{ width: `${Math.min(100, (watchedUntil / duration) * 100)}%` }} />
+            )}
+            <div className="tape-playhead" style={{ left: `${Math.min(100, (currentTime / duration) * 100)}%` }} />
+            {notes
+              .filter((n) => n.timestamp_seconds !== null)
+              .map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  className="tape-marker"
+                  style={{ left: `${Math.min(100, ((n.timestamp_seconds ?? 0) / duration) * 100)}%` }}
+                  onClick={() => jumpTo(n.timestamp_seconds)}
+                  title={`${formatTimestamp(n.timestamp_seconds)}: ${n.text}`}
+                  aria-label={`Jump to ${formatTimestamp(n.timestamp_seconds)}: ${n.text}`}
+                />
+              ))}
+          </div>
+          <div className="tape-labels">
+            <span>0:00</span>
+            {isTrainer && <span className="tape-watched-label">Watched to {formatTimestamp(watchedUntil)}</span>}
+            <span>{formatTimestamp(duration)}</span>
+          </div>
+        </div>
       )}
 
       <div className="review-status-row">
