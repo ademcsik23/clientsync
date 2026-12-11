@@ -63,7 +63,7 @@ The two finalists were **Supabase + Next.js** and **Firebase + Flutter**.
 | Review page | `src/app/videos/[id]/` | Plays the private video through a signed link that expires after an hour. Trainers add, edit and delete notes and mark the video reviewed; clients read the notes and jump to each moment. |
 | Note routes | `src/app/api/videos/[id]/notes`, `src/app/api/notes/[id]` | Check the Story 1 rules, then write to `notes` as the logged-in user |
 | Review route | `src/app/api/videos/[id]/review` | Marks a video reviewed (needs at least one note) |
-| Exercise route | `src/app/api/exercises` | Server-side call to API Ninjas so the API key stays on the server |
+| Exercise route | `src/app/api/exercises` | Server-side call to API Ninjas so the API key stays on the server. Returns just exercise names; the upload form uses them as suggestions (added Dec 11) |
 | Rules | `src/lib/validateNote.ts`, `videos.ts`, `time.ts` | Plain functions holding the acceptance-criteria rules, so they can be unit tested |
 | Supabase clients | `src/lib/supabase/` | One for the browser, one for the server (reads the login cookie) |
 
@@ -87,6 +87,7 @@ trainer_id ──────────┘  storage_path                text
 - A video file lives in Storage at `<client id>/<time>-<file name>`, and `videos.storage_path` points to it.
 - The database itself enforces the Story 1 rule that a note is either anchored to a moment or marked general: `check (general or timestamp_seconds is not null)`.
 - Deleting a video deletes its notes (`on delete cascade`).
+- `videos.exercise` (added Dec 11) holds the exercise name; `null` shows as "Uncategorized" (Story 9).
 
 ## 5. Security and access (Story 6)
 

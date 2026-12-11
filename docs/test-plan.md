@@ -39,6 +39,16 @@
 | **AC1** When the trainer finishes reviewing, the client is notified feedback is ready | `access.test.ts` › the trainer can mark it reviewed and the client then sees that. `videos.test.ts` › a reviewed video reads "Feedback ready" |
 | **AC2** After 24+ hours with no review, status clearly reads "not yet reviewed" | `videos.test.ts` › an unreviewed video reads "Not yet reviewed" rather than showing nothing. (The label shows from the moment it's sent, so it's also true at 24+ hours.) |
 
+### Added Dec 11 (outside the original slice)
+
+| Acceptance criterion | Covered by |
+|---|---|
+| **Story 2 AC1** A client's past videos and feedback appear together, in order | `history.test.ts` › each client's videos appear together, waiting first then newest to oldest |
+| **Story 2 AC2** Newest unreviewed video shows as pending, not missing | `history.test.ts` › the newest unreviewed video shows as waiting |
+| **Story 9 AC1** Videos can be filtered by exercise | `exercises.test.ts` › filter offers each exercise once, filtering ignores capitalization |
+| **Story 9 AC2** Untagged videos show under "Uncategorized" | `exercises.test.ts` › a video with no exercise appears under "Uncategorized" |
+| Exercise suggestions from API Ninjas (Lab 6 outside service) | `exercises.test.ts` › the route returns only names and keeps the key on the server; missing key → 500; API down or erroring → 502 (form falls back to typing); bad input → 400. `fetch` is stubbed so the tests don't depend on API Ninjas being up |
+
 ---
 
 ## Negative cases
@@ -50,6 +60,8 @@
 - Uploading nothing, a non-video file, an empty file, or a file one byte over 50 MB
 - Another client trying to see, upload into, impersonate, or mark reviewed someone else's video
 - A client trying to write feedback on their own video
+- Exercise lookup with no API key, API Ninjas down or erroring, or a name that isn't plain words
+- An exercise name that's blank or only spaces (counts as Uncategorized)
 
 ## The flow I'd be most embarrassed to ship broken
 
