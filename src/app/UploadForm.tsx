@@ -20,6 +20,13 @@ export default function UploadForm({ clientId, trainerId }: { clientId: string; 
   const [canRetry, setCanRetry] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [dragging, setDragging] = useState(false);
+
+  function pickFile(f: File | null) {
+    setFile(f);
+    setSent(false);
+    setError(null);
+  }
 
   // Ask for suggestions once they've typed 3+ letters and paused for a moment
   useEffect(() => {
@@ -99,16 +106,41 @@ export default function UploadForm({ clientId, trainerId }: { clientId: string; 
     <form className="card upload-form" onSubmit={handleSubmit}>
       <h2 className="card-title">Send a check-in</h2>
 
-      <label className="field">
-        <span>Video</span>
+      {/* Film-frame drop zone: tap to pick (opens the camera roll on a phone) or drag a file in */}
+      <label
+        className={`dropzone ${dragging ? "dropzone-over" : ""} ${file ? "dropzone-ready" : ""}`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          pickFile(e.dataTransfer.files?.[0] ?? null);
+        }}
+      >
         <input
           type="file"
           accept="video/*"
-          onChange={(e) => {
-            setFile(e.target.files?.[0] ?? null);
-            setSent(false);
-          }}
+          className="visually-hidden"
+          onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
         />
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="2" y="6" width="14" height="12" rx="2" />
+          <path d="M16 10l6-3v10l-6-3z" />
+        </svg>
+        {file ? (
+          <span>
+            <strong>{file.name}</strong>
+            <small>{(file.size / (1024 * 1024)).toFixed(1)} MB · tap to change</small>
+          </span>
+        ) : (
+          <span>
+            <strong>Drop your set here</strong>
+            <small>or tap to choose a video (up to 50 MB)</small>
+          </span>
+        )}
       </label>
 
       <label className="field">

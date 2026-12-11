@@ -746,3 +746,232 @@ form.login-form button.primary {
     transition: none !important;
   }
 }
+
+/* =========================================================
+   Film-room details (Dec 11): film-strip edges, the Reviewed stamp,
+   the drop zone, status icons, and the login tape strip
+   ========================================================= */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Status pills get an icon */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Film strip: sprocket holes along the top and bottom of every dark video panel */
+.video-card,
+.compare-cell {
+  position: relative;
+  padding-top: 30px;
+  padding-bottom: 30px;
+}
+
+.video-card::before,
+.video-card::after,
+.compare-cell::before,
+.compare-cell::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 9px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(236, 239, 242, 0.85) 0 13px,
+    transparent 13px 26px
+  );
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.video-card::before,
+.compare-cell::before {
+  top: 10px;
+}
+
+.video-card::after,
+.compare-cell::after {
+  bottom: 10px;
+}
+
+/* The stamp a coach puts on reviewed film. Plays once, when Mark reviewed works */
+.stamp {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  z-index: 3;
+  padding: 8px 26px;
+  border: 5px solid var(--orange);
+  border-radius: 8px;
+  color: var(--orange);
+  background: rgba(27, 35, 51, 0.82);
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  animation: stamp-in 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both, stamp-out 0.4s ease-in 1.4s forwards;
+  pointer-events: none;
+}
+
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-8deg) scale(2.2);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-8deg) scale(1);
+  }
+}
+
+@keyframes stamp-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Upload drop zone, framed like a single film frame */
+.dropzone {
+  grid-column: 1 / -1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 26px 22px;
+  border: 2px dashed #b9c0cb;
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(90deg, #d6dbe2 0 10px, transparent 10px 20px) top / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, #d6dbe2 0 10px, transparent 10px 20px) bottom / 100% 6px no-repeat,
+    #f7f8fa;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.dropzone span {
+  display: flex;
+  flex-direction: column;
+}
+
+.dropzone strong {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: var(--ink);
+}
+
+.dropzone small {
+  color: var(--muted);
+}
+
+.dropzone:hover,
+.dropzone-over {
+  border-color: var(--orange);
+  color: var(--orange);
+  background-color: var(--orange-soft);
+}
+
+.dropzone-ready {
+  border-style: solid;
+  border-color: var(--done);
+  color: var(--done);
+}
+
+.dropzone:focus-within {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+}
+
+/* Login: a little tape strip whose markers drop in one by one, once */
+.login-tape {
+  margin: 18px 0 20px;
+  padding: 16px 16px 12px;
+  border-radius: 8px;
+  background: var(--ink);
+}
+
+.login-track {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, rgba(255, 90, 31, 0.8) 0 64%, #313b4f 64%);
+}
+
+.login-marker {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #ffd23f;
+  animation: marker-drop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.login-marker:nth-child(1) {
+  animation-delay: 0.2s;
+}
+
+.login-marker:nth-child(2) {
+  animation-delay: 0.45s;
+}
+
+.login-marker:nth-child(3) {
+  animation-delay: 0.7s;
+}
+
+@keyframes marker-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.login-note {
+  margin-top: 12px;
+  color: #dfe4ec;
+  font-size: 0.92rem;
+}
+
+.login-note-time {
+  font-family: var(--font-display);
+  font-weight: 700;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 4px;
+  padding: 1px 7px;
+  margin-right: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp,
+  .login-marker {
+    animation: none;
+  }
+}
+
+/* Exercise and Details sit side by side under the drop zone (single column on phones) */
+form.upload-form .field:first-of-type {
+  grid-column: auto;
+}
+
+@media (max-width: 600px) {
+  form.upload-form .field:first-of-type {
+    grid-column: 1 / -1;
+  }
+}

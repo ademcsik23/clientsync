@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatTimestamp, parseTimestamp } from "@/lib/time";
 import { statusLabel } from "@/lib/videos";
+import StatusIcon from "../../StatusIcon";
 
 type Note = {
   id: string;
@@ -43,6 +44,7 @@ export default function ReviewPanel({ videoId, videoUrl, status, isTrainer, note
 
   // For the tape strip under the video
   const [duration, setDuration] = useState(0);
+  const [stamped, setStamped] = useState(false); // the "Reviewed" stamp after Mark reviewed
   const [currentTime, setCurrentTime] = useState(0);
 
   function handleTimeUpdate() {
@@ -143,6 +145,11 @@ export default function ReviewPanel({ videoId, videoUrl, status, isTrainer, note
   return (
     <>
       <div className="card video-card">
+      {stamped && (
+        <div className="stamp" role="status">
+          Reviewed
+        </div>
+      )}
       {videoUrl ? (
         <video
           ref={videoRef}
@@ -187,9 +194,21 @@ export default function ReviewPanel({ videoId, videoUrl, status, isTrainer, note
       )}
 
       <div className="review-status-row">
-        <span className={`status status-${status}`}>{statusLabel(status)}</span>
+        <span className={`status status-${status}`}>
+          <StatusIcon tone={status} />
+          {statusLabel(status)}
+        </span>
         {isTrainer && status === "pending" && (
-          <button type="button" className="primary" onClick={() => send(`/api/videos/${videoId}/review`, "POST")}>
+          <button
+            type="button"
+            className="primary"
+            onClick={async () => {
+              if (await send(`/api/videos/${videoId}/review`, "POST")) {
+                setStamped(true);
+                setTimeout(() => setStamped(false), 1800);
+              }
+            }}
+          >
             Mark reviewed
           </button>
         )}

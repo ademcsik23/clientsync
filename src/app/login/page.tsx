@@ -34,6 +34,17 @@ export default function LoginPage() {
         <div className="brand brand-large">
           <span className="brand-mark">▶</span> ClientSync
         </div>
+        {/* A tiny "tape strip": what the app does, before you even log in */}
+        <div className="login-tape" aria-hidden="true">
+          <div className="login-track">
+            <span className="login-marker" style={{ left: "22%" }} />
+            <span className="login-marker" style={{ left: "51%" }} />
+            <span className="login-marker" style={{ left: "78%" }} />
+          </div>
+          <div className="login-note">
+            <span className="login-note-time">0:14</span> Brace before you pull
+          </div>
+        </div>
         <p className="subtitle">
           Form-check videos and feedback pinned to the exact moment. Log in to send or review check-ins.
         </p>

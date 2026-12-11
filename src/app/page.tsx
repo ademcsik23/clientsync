@@ -11,6 +11,7 @@ import {
 } from "@/lib/videos";
 import { exerciseOptions, filterByExercise } from "@/lib/exercises";
 import UploadForm from "./UploadForm";
+import StatusIcon from "./StatusIcon";
 
 type VideoItem = {
   id: string;
@@ -49,7 +50,10 @@ function VideoRow({ v, isTrainer }: { v: VideoItem; isTrainer: boolean }) {
             <span>{v.noteCount === 0 ? "No notes yet" : `${v.noteCount} ${v.noteCount === 1 ? "note" : "notes"}`}</span>
           </div>
         </div>
-        <span className={`status status-${tone}`}>{label}</span>
+        <span className={`status status-${tone}`}>
+          <StatusIcon tone={tone} />
+          {label}
+        </span>
       </Link>
     </li>
   );
