@@ -103,3 +103,7 @@ create policy "client deletes own video" on videos for delete
 
 create policy "client deletes own file" on storage.objects for delete
   using (bucket_id = 'videos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Story 9 / exercise picker (added Dec 11): which exercise a video is of.
+-- null shows as "Uncategorized".
+alter table videos add column exercise text;
